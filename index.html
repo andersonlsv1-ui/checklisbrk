@@ -1,0 +1,72 @@
+// Finalizar e Exportar PDF
+document.getElementById("finalizar").addEventListener("click",()=>{
+  const kmInicial=document.getElementById("kmInicial").value;
+  const kmFinal=document.getElementById("kmFinal").value;
+  const obs={}; items.forEach(i=>{obs[i]=document.getElementById(`obs-${i}`).value;});
+  const users=JSON.parse(localStorage.getItem(usersKey)||"{}");
+
+  if(!users[currentUser].checklist) 
+    users[currentUser].checklist={kmInicial:kmInicial,kmFinal:null,status:{...checklistStatus},obs};
+  else 
+    users[currentUser].checklist.kmFinal=kmFinal || null;
+
+  users[currentUser].checklist.status={...checklistStatus};
+  users[currentUser].checklist.obs={...obs};
+  localStorage.setItem(usersKey,JSON.stringify(users));
+
+  const { jsPDF } = window.jspdf;
+  const doc=new jsPDF();
+
+  // =====================
+  // Inserindo a LOGO BRK
+  // =====================
+  const logo = "data:image/png;base64,SEUG..."; // aqui vou colocar sua imagem convertida
+  doc.addImage(logo, "PNG", 10, 5, 40, 20); // cabeçalho
+  doc.setFontSize(16);
+  doc.text("CHECK LIST DE VEÍCULOS BRK", 105, 20, { align: "center" });
+
+  // Marca d’água
+  doc.addImage(logo, "PNG", 50, 90, 100, 100, "", "FAST", 0); 
+
+  // =====================
+  // Dados do usuário
+  // =====================
+  doc.setFontSize(12);
+  doc.setTextColor(0,0,0);
+  doc.text(`Usuário: ${currentUser}`,10,40);
+  doc.text(`Nome: ${users[currentUser].nome}`,10,50);
+  doc.text(`Matrícula: ${users[currentUser].matricula}`,10,60);
+  doc.text(`CNH: ${users[currentUser].cnh}`,10,70);
+  doc.text(`KM Inicial: ${users[currentUser].checklist.kmInicial}`,10,80);
+  if(users[currentUser].checklist.kmFinal) 
+    doc.text(`KM Final: ${users[currentUser].checklist.kmFinal}`,10,90);
+
+  // =====================
+  // Checklist
+  // =====================
+  let yOffset=100;
+  items.forEach(item=>{
+    const s=users[currentUser].checklist.status[item]||"Não verificado";
+    const o=users[currentUser].checklist.obs[item]||"";
+    doc.text(`${item}: ${s}${o ? " | Obs: "+o : ""}`,10,yOffset); 
+    yOffset+=10;
+  });
+
+  // =====================
+  // Assinatura
+  // =====================
+  const imgData=canvas.toDataURL("image/png");
+  doc.text("Assinatura do Motorista:",10,yOffset+10);
+  doc.addImage(imgData,'PNG',60,yOffset,100,40);
+
+  // Borda do documento
+  doc.setLineWidth(0.5);
+  doc.rect(5,5,200,287);
+
+  // =====================
+  // Salvar
+  // =====================
+  doc.save(`CHECKLIST_${currentUser}.pdf`);
+  alert("PDF gerado com sucesso!");
+  loadChecklist();
+});
